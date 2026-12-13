@@ -38,7 +38,7 @@
 <div id="tools"><button class="tool" id="day">DAY / NIGHT</button><button class="tool" id="reset">RESET CAR</button></div>
 <div id="leftControls"><button class="control" id="left">‹</button><button class="control" id="right">›</button></div>
 <div id="rightControls"><button class="control pedal" id="brake">BRAKE</button><button class="control pedal" id="gas">DRIVE</button></div>
-<div id="start"><div class="panel"><h1>AFK <span>STREET RUSH</span></h1><p>A mobile-friendly 3D racing prototype. Explore a generated city test road, steer your car, accelerate, brake and switch between day and night.</p><p><b>Controls:</b> use the left and right arrows to steer. Hold DRIVE to accelerate and BRAKE to slow down. On a computer, use WASD or arrow keys.</p><button class="primary" id="play">START ENGINE</button><p class="small">Prototype build 0.1 · Three.js · Internet connection required to load the 3D engine.</p></div></div>
+<div id="start"><div class="panel"><h1>AFK <span>STREET RUSH</span></h1><p>A mobile-friendly 3D racing prototype with an upgraded detailed sports car. Explore a generated city test road, steer your car, accelerate, brake and switch between day and night.</p><p><b>Controls:</b> use the left and right arrows to steer. Hold DRIVE to accelerate and BRAKE to slow down. On a computer, use WASD or arrow keys.</p><button class="primary" id="play">START ENGINE</button><p class="small">Prototype build 0.2 · Three.js · Internet connection required to load the 3D engine.</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -83,24 +83,64 @@ for(let z=25;z>-350;z-=35)for(let s of [-1,1]){
  const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.12),mat(0x353c42));arm.position.set(s*9,5.8,z);scene.add(arm);
  const bulb=new THREE.Mesh(new THREE.BoxGeometry(.7,.16,.35),new THREE.MeshBasicMaterial({color:0xffe5a4}));bulb.position.set(s*8.2,5.7,z);scene.add(bulb);
 }
-// car group
+// detailed sports car (mobile-friendly procedural model)
 const car=new THREE.Group();scene.add(car);
-const bodyMat=new THREE.MeshStandardMaterial({color:0x087fc1,metalness:.72,roughness:.25});
-const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.15),bodyMat);body.position.y=.83;car.add(body);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.24,1.2),bodyMat);hood.position.set(0,1.12,-1.28);car.add(hood);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.85),glass);cabin.position.set(0,1.42,.18);car.add(cabin);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,1.55),mat(0x0d2638,.25,.55));roof.position.set(0,1.82,.18);car.add(roof);
-const wheelMat=mat(0x101419,.88),rimMat=mat(0xb9c4ce,.25,.8);
-const wheels=[];
-for(let x of [-1.06,1.06])for(let z of [-1.35,1.35]){
- const wheel=new THREE.Group();wheel.position.set(x,.48,z);car.add(wheel);
- const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),wheelMat);tire.rotation.z=Math.PI/2;wheel.add(tire);
- const rim=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.3,12),rimMat);rim.rotation.z=Math.PI/2;wheel.add(rim);wheels.push(wheel);
+const paint=new THREE.MeshPhysicalMaterial({color:0x087fc1,metalness:.82,roughness:.2,clearcoat:1,clearcoatRoughness:.12});
+const darkPaint=new THREE.MeshStandardMaterial({color:0x07121b,metalness:.55,roughness:.3});
+const windowMat=new THREE.MeshPhysicalMaterial({color:0x102b3c,metalness:.55,roughness:.12,transparent:true,opacity:.94,clearcoat:1});
+const rubber=new THREE.MeshStandardMaterial({color:0x090c10,roughness:.92});
+const alloy=new THREE.MeshStandardMaterial({color:0xbfcbd3,metalness:.9,roughness:.22});
+const chrome=new THREE.MeshStandardMaterial({color:0x687985,metalness:.9,roughness:.18});
+const led=new THREE.MeshBasicMaterial({color:0xeaf8ff});
+const redLed=new THREE.MeshBasicMaterial({color:0xff142e});
+function part(geo,material,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);car.add(m);return m;}
+// low, wide body and sculpted front/rear sections
+part(new THREE.BoxGeometry(2.12,.48,4.35),paint,0,.72,0);
+part(new THREE.BoxGeometry(2.02,.28,1.45),paint,0,.94,-1.38);
+part(new THREE.BoxGeometry(1.96,.30,1.05),paint,0,.94,1.48);
+part(new THREE.BoxGeometry(2.08,.16,1.2),darkPaint,0,.51,-1.72);
+part(new THREE.BoxGeometry(2.08,.13,.72),darkPaint,0,.49,1.88);
+// cabin, roof and individual glass panels
+part(new THREE.BoxGeometry(1.58,.63,1.92),windowMat,0,1.28,.12);
+part(new THREE.BoxGeometry(1.5,.13,1.58),paint,0,1.65,.12);
+part(new THREE.BoxGeometry(1.48,.48,.075),windowMat,0,1.29,-.88,-.24,0,0);
+part(new THREE.BoxGeometry(1.48,.45,.075),windowMat,0,1.28,1.08,.2,0,0);
+for(const x of [-.805,.805]){
+ part(new THREE.BoxGeometry(.055,.42,.82),darkPaint,x,1.31,.12);
+ part(new THREE.BoxGeometry(.045,.07,1.5),darkPaint,x,1.08,.12);
 }
-const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.8,.09,.38),mat(0x111820,.3,.5));spoiler.position.set(0,1.55,1.82);car.add(spoiler);
-for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.04),new THREE.MeshBasicMaterial({color:0xff263b}));lamp.position.set(x,.93,2.09);car.add(lamp)}
+// side skirts, wheel arches, mirrors and rear wing
+for(const x of [-1.04,1.04]){
+ part(new THREE.BoxGeometry(.13,.22,2.45),darkPaint,x,.48,.05);
+ part(new THREE.BoxGeometry(.22,.12,.36),paint,x*1.02,1.12,-.72);
+ part(new THREE.BoxGeometry(.28,.12,.2),darkPaint,x*1.1,1.28,-.73);
+}
+part(new THREE.BoxGeometry(1.85,.09,.22),darkPaint,0,1.34,2.02);
+for(const x of [-.78,.78])part(new THREE.BoxGeometry(.16,.08,.16),redLed,x,1.08,2.19);
+// front grille, splitter and detailed LED headlights
+part(new THREE.BoxGeometry(.92,.22,.055),darkPaint,0,.68,-2.19);
+part(new THREE.BoxGeometry(1.95,.07,.32),darkPaint,0,.42,-2.12);
+for(const x of [-.72,.72]){
+ part(new THREE.BoxGeometry(.48,.13,.12),led,x,.91,-2.16);
+ part(new THREE.BoxGeometry(.16,.12,.12),new THREE.MeshBasicMaterial({color:0x91dfff}),x*1.2,.91,-2.16);
+}
+// rear diffuser and exhaust tips
+part(new THREE.BoxGeometry(1.55,.18,.12),darkPaint,0,.57,2.18);
+for(const x of [-.68,.68])part(new THREE.CylinderGeometry(.09,.09,.16,12),chrome,x,.61,2.24,Math.PI/2,0,0);
+// wheels: rubber tyres, metallic rims, hubs and brake discs
+const wheels=[];
+for(const x of [-1.08,1.08])for(const z of [-1.42,1.42]){
+ const wheel=new THREE.Group();wheel.position.set(x,.48,z);car.add(wheel);
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.29,20),rubber);tire.rotation.z=Math.PI/2;wheel.add(tire);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.305,20),alloy);rim.rotation.z=Math.PI/2;wheel.add(rim);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.32,16),chrome);hub.rotation.z=Math.PI/2;wheel.add(hub);
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.025,20),chrome);disc.rotation.z=Math.PI/2;disc.position.x=x>0?-.12:.12;wheel.add(disc);
+ for(let k=0;k<5;k++){const a=k*Math.PI*2/5;const spoke=new THREE.Mesh(new THREE.BoxGeometry(.055,.26,.045),darkPaint);spoke.position.set(0,Math.sin(a)*.16,Math.cos(a)*.16);spoke.rotation.x=-a;wheel.add(spoke)}
+ wheels.push(wheel);
+}
+// subtle roof detail and rear glass trim
+part(new THREE.BoxGeometry(1.12,.035,.08),darkPaint,0,1.73,.12);
 car.position.set(0,0,7);
-
 // roadside props
 for(let i=0;i<35;i++){let z=20-i*10;for(let s of [-1,1]){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.5,6),mat(0x594431));trunk.position.set(s*(13+Math.random()*5),1.2,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5+Math.random(),7,6),mat(0x315d3c));crown.position.set(trunk.position.x,3,z);scene.add(crown)}}
 
@@ -126,7 +166,7 @@ function animate(){
   car.position.x=THREE.MathUtils.clamp(car.position.x,-7.2,7.2);
   car.position.z-=speed*dt*.24;
   if(car.position.z < -250)car.position.z=15;
-  wheels.forEach(w=>w.rotation.x-=speed*dt*.12);
+  wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*.12;if(i===0||i===2)w.rotation.y=steer*.22;});
  }
  const behind=new THREE.Vector3(Math.sin(car.rotation.y)*8,4.5,10).add(car.position);
  camera.position.lerp(behind,.08);
