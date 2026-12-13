@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d16">
+<title>AFK STREET RUSH</title>
+<style>
+:root{--gold:#ffb21c;--glass:rgba(8,13,22,.72);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101c;color:#fff;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{font-weight:900;letter-spacing:2px;font-size:14px;text-shadow:0 2px 8px #000}.brand span{color:var(--gold)}
+.hud{background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:8px 12px;text-align:right;backdrop-filter:blur(8px);min-width:112px}
+#speed{font-size:27px;font-weight:800;line-height:1}#unit{font-size:9px;color:#b9c7d8;letter-spacing:2px}#gear{color:var(--gold);font-size:11px;margin-top:3px}
+#message{position:fixed;top:82px;left:50%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);padding:7px 12px;border-radius:20px;font-size:11px;color:#dce7f4;white-space:nowrap;pointer-events:none}
+#leftControls{position:fixed;bottom:22px;left:18px;display:flex;gap:12px}
+#rightControls{position:fixed;bottom:22px;right:18px;display:flex;gap:12px;align-items:flex-end}
+.control{width:66px;height:66px;border:1px solid rgba(255,255,255,.28);border-radius:18px;background:rgba(8,13,22,.58);color:white;font-size:25px;font-weight:bold;backdrop-filter:blur(8px);display:grid;place-items:center;user-select:none;-webkit-user-select:none}
+.control:active,.control.active{background:rgba(255,178,28,.78);color:#10141c}
+.pedal{height:82px;width:62px;font-size:12px;letter-spacing:1px}
+#tools{position:fixed;right:12px;top:75px;display:flex;flex-direction:column;gap:8px}
+.tool{border:1px solid var(--line);border-radius:10px;background:var(--glass);color:white;padding:9px 11px;font-size:11px}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(130deg,rgba(2,7,15,.92),rgba(4,17,31,.72));padding:24px}
+.panel{width:min(430px,100%);background:rgba(9,16,27,.94);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:24px;box-shadow:0 20px 80px #0009}
+.panel h1{margin:0;font-size:29px;letter-spacing:1px}.panel h1 span{color:var(--gold)}.panel p{color:#b8c6d8;font-size:13px;line-height:1.55}
+.primary{width:100%;padding:15px;border:0;border-radius:12px;background:var(--gold);font-weight:900;font-size:14px;color:#10141c;margin-top:10px}
+.small{font-size:10px!important;color:#8191a6!important}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#07101c;color:#fff;z-index:10}
+@media(max-width:380px){.control{width:58px;height:58px}.pedal{height:72px;width:54px}#leftControls{left:10px;bottom:14px}#rightControls{right:10px;bottom:14px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading">LOADING AFK STREET RUSH…</div>
+<div id="top"><div class="brand">AFK <span>STREET RUSH</span><div style="font-size:9px;color:#c2cfdf;font-weight:400;letter-spacing:2px;margin-top:4px">OPEN WORLD DRIVE</div></div><div class="hud"><div><span id="speed">000</span> <span id="unit">KM/H</span></div><div id="gear">GEAR · 1</div></div></div>
+<div id="message">FREE ROAM · CITY TEST ZONE</div>
+<div id="tools"><button class="tool" id="day">DAY / NIGHT</button><button class="tool" id="reset">RESET CAR</button></div>
+<div id="leftControls"><button class="control" id="left">‹</button><button class="control" id="right">›</button></div>
+<div id="rightControls"><button class="control pedal" id="brake">BRAKE</button><button class="control pedal" id="gas">DRIVE</button></div>
+<div id="start"><div class="panel"><h1>AFK <span>STREET RUSH</span></h1><p>A mobile-friendly 3D racing prototype. Explore a generated city test road, steer your car, accelerate, brake and switch between day and night.</p><p><b>Controls:</b> use the left and right arrows to steer. Hold DRIVE to accelerate and BRAKE to slow down. On a computer, use WASD or arrow keys.</p><button class="primary" id="play">START ENGINE</button><p class="small">Prototype build 0.1 · Three.js · Internet connection required to load the 3D engine.</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91b8d6);
+scene.fog=new THREE.Fog(0x91b8d6,65,230);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,600);
+camera.position.set(0,5,11);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=false;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+mount.appendChild(renderer.domElement);
+
+const hemi=new THREE.HemisphereLight(0xc8e2ff,0x526044,2.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2b5,2.2);sun.position.set(-35,55,20);scene.add(sun);
+
+const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const asphalt=mat(0x303840),lineMat=mat(0xe5e5d9),grass=mat(0x526b45),sidewalk=mat(0x777d80),glass= new THREE.MeshStandardMaterial({color:0x172c3c,metalness:.65,roughness:.18});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(18,420),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,0,-150);scene.add(road);
+for(let x of [-9.2,9.2]){let curb=new THREE.Mesh(new THREE.BoxGeometry(.45,.18,420),sidewalk);curb.position.set(x,.04,-150);scene.add(curb)}
+for(let z=35;z>-355;z-=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(.18,.025,5),lineMat);dash.position.set(0,.025,z);scene.add(dash)}
+// distant hills
+for(let i=0;i<22;i++){let h=12+Math.random()*25,r=12+Math.random()*18;let hill=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mat(i%2?0x536d59:0x647b61));hill.position.set((Math.random()<.5?-1:1)*(25+Math.random()*70),h/2-1,-35-Math.random()*300);scene.add(hill)}
+// procedural city blocks
+const buildings=[];
+for(let side of [-1,1])for(let i=0;i<42;i++){
+ const w=5+Math.random()*9,h=9+Math.random()*35,d=7+Math.random()*10;
+ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x687783,0x8b8b83,0x4c5d6c,0x9b9b91][i%4],.86));
+ b.position.set(side*(17+Math.random()*25),h/2-0.1,-i*8-12);scene.add(b);buildings.push(b);
+ const rows=Math.max(2,Math.floor(h/4));
+ for(let y=0;y<rows;y++)for(let x=-1;x<=1;x++){if(Math.random()<.7){const win=new THREE.Mesh(new THREE.BoxGeometry(.8,1.15,.035),new THREE.MeshBasicMaterial({color:Math.random()<.5?0x8db8cf:0x263d4e}));win.position.set(b.position.x+x*w*.22,y*3+2,b.position.z+d/2+.025);scene.add(win)}}
+}
+// street lights
+for(let z=25;z>-350;z-=35)for(let s of [-1,1]){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,6,6),mat(0x353c42,.6,.55));pole.position.set(s*10,3,z);scene.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.12),mat(0x353c42));arm.position.set(s*9,5.8,z);scene.add(arm);
+ const bulb=new THREE.Mesh(new THREE.BoxGeometry(.7,.16,.35),new THREE.MeshBasicMaterial({color:0xffe5a4}));bulb.position.set(s*8.2,5.7,z);scene.add(bulb);
+}
+// car group
+const car=new THREE.Group();scene.add(car);
+const bodyMat=new THREE.MeshStandardMaterial({color:0x087fc1,metalness:.72,roughness:.25});
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.15),bodyMat);body.position.y=.83;car.add(body);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.24,1.2),bodyMat);hood.position.set(0,1.12,-1.28);car.add(hood);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.85),glass);cabin.position.set(0,1.42,.18);car.add(cabin);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,1.55),mat(0x0d2638,.25,.55));roof.position.set(0,1.82,.18);car.add(roof);
+const wheelMat=mat(0x101419,.88),rimMat=mat(0xb9c4ce,.25,.8);
+const wheels=[];
+for(let x of [-1.06,1.06])for(let z of [-1.35,1.35]){
+ const wheel=new THREE.Group();wheel.position.set(x,.48,z);car.add(wheel);
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),wheelMat);tire.rotation.z=Math.PI/2;wheel.add(tire);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.3,12),rimMat);rim.rotation.z=Math.PI/2;wheel.add(rim);wheels.push(wheel);
+}
+const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.8,.09,.38),mat(0x111820,.3,.5));spoiler.position.set(0,1.55,1.82);car.add(spoiler);
+for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.04),new THREE.MeshBasicMaterial({color:0xff263b}));lamp.position.set(x,.93,2.09);car.add(lamp)}
+car.position.set(0,0,7);
+
+// roadside props
+for(let i=0;i<35;i++){let z=20-i*10;for(let s of [-1,1]){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.5,6),mat(0x594431));trunk.position.set(s*(13+Math.random()*5),1.2,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5+Math.random(),7,6),mat(0x315d3c));crown.position.set(trunk.position.x,3,z);scene.add(crown)}}
+
+let speed=0,steer=0,night=false,started=false;
+const pressed={left:false,right:false,gas:false,brake:false};
+function bind(id,key){const el=document.getElementById(id);const down=e=>{e.preventDefault();pressed[key]=true;el.classList.add('active')};const up=e=>{e.preventDefault();pressed[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up))}
+bind('left','left');bind('right','right');bind('gas','gas');bind('brake','brake');
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))pressed.left=true;if(['ArrowRight','d','D'].includes(e.key))pressed.right=true;if(['ArrowUp','w','W'].includes(e.key))pressed.gas=true;if(['ArrowDown','s','S'].includes(e.key))pressed.brake=true});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))pressed.left=false;if(['ArrowRight','d','D'].includes(e.key))pressed.right=false;if(['ArrowUp','w','W'].includes(e.key))pressed.gas=false;if(['ArrowDown','s','S'].includes(e.key))pressed.brake=false});
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';};
+document.getElementById('day').onclick=()=>{night=!night;scene.background.set(night?0x071426:0x91b8d6);scene.fog.color.set(night?0x071426:0x91b8d6);hemi.intensity=night?.38:2;sun.intensity=night?.12:2.2;renderer.toneMappingExposure=night?.8:1.05;};
+document.getElementById('reset').onclick=()=>{car.position.set(0,0,7);car.rotation.set(0,0,0);speed=0;};
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  if(pressed.gas)speed=Math.min(speed+30*dt,62);else speed=Math.max(0,speed-5*dt);
+  if(pressed.brake)speed=Math.max(0,speed-55*dt);
+  const turn=(pressed.left?1:0)-(pressed.right?1:0);
+  steer+=(turn-steer)*Math.min(1,dt*5);
+  car.rotation.y+=steer*dt*(.8+speed*.018);
+  car.position.x-=Math.sin(car.rotation.y)*speed*dt*.42;
+  car.position.x=THREE.MathUtils.clamp(car.position.x,-7.2,7.2);
+  car.position.z-=speed*dt*.24;
+  if(car.position.z < -250)car.position.z=15;
+  wheels.forEach(w=>w.rotation.x-=speed*dt*.12);
+ }
+ const behind=new THREE.Vector3(Math.sin(car.rotation.y)*8,4.5,10).add(car.position);
+ camera.position.lerp(behind,.08);
+ const look=new THREE.Vector3(car.position.x,1.2,car.position.z-7);
+ camera.lookAt(look);
+ document.getElementById('speed').textContent=String(Math.round(speed*3.6)).padStart(3,'0');
+ document.getElementById('gear').textContent='GEAR · '+(speed<1?'N':Math.min(6,Math.floor(speed/11)+1));
+ renderer.render(scene,camera);
+}
+const clock=new THREE.Clock();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+document.getElementById('loading').style.display='none';
+</script>
+</body>
+</html>
